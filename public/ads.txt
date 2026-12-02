@@ -1,14 +1,1 @@
-# ads.txt for MouseLab — https://mouselab.io/ads.txt
-#
-# This file tells advertisers who is allowed to serve ads on this domain.
-# Google AdSense requires it, and it must be served from the root of the
-# domain over HTTPS.
-#
-# The record below is the certified Google AdSense line for publisher
-# ca-pub-9908657950336504, taken from AdSense > Sites > mouselab.io >
-# Verify site ownership > Ads.txt snippet.
-#
-# Do not change it. An incorrect or missing record can stop ads from serving
-# entirely.
-
 google.com, pub-9908657950336504, DIRECT, f08c47fec0942fa0

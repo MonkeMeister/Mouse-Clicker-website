@@ -111,12 +111,19 @@ That is Cloudflare error 1101 again, on the site itself rather than on a stray
 URL. `cookie@0.7.2` is plain CommonJS without the `__esModule` marker, so the
 interop behaves as OpenNext expects.
 
-**Deploy with `opennextjs-cloudflare deploy`, not `wrangler deploy`.** The
-read-only incremental cache is stored as Worker static assets under
-`cdn-cgi/_next_cache/<build id>/`, and the copy that puts it there is part of
-the `populateCache` step, not the build step. A plain `wrangler deploy` ships
-the Worker without those assets, so every request misses the cache and has to be
-rendered on the fly — slow, and with the 404 problem above.
+**Deploy with `npm run deploy`, not `wrangler deploy`.** Two steps matter here,
+and the script runs them in this order.
+
+`opennextjs-cloudflare build` compiles the app and writes `.open-next/`.
+`opennextjs-cloudflare deploy` then **deploys that build** — it does not compile
+anything itself, so a deploy without a fresh build ships the previous
+artifacts and quietly leaves the change undeployed.
+
+The deploy step also runs `populateCache`, which copies the read-only
+incremental cache into the Worker assets under
+`cdn-cgi/_next_cache/<build id>/`. A plain `wrangler deploy` skips that, so
+every request misses the cache and has to be rendered on the fly — slow, and
+with the 404 problem above.
 
 ## Advertising
 
