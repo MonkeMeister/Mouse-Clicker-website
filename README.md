@@ -175,14 +175,29 @@ That line came from AdSense → Sites → `mouselab.io` → Verify site ownershi
 Ads.txt snippet. Do not change it: an incorrect or missing record can stop ads
 from serving entirely.
 
+Keep the file byte-for-byte identical to the snippet above: 58 bytes, one line,
+no trailing newline, no comment lines in front of it. Earlier revisions carried
+a block of `#` comments above the record; the bare record is what AdSense's own
+"Copy" button produces, so it is the shape to match.
+
+**"Ads.txt status: Not found" in the AdSense Sites table is expected while the
+site is unapproved.** Google defines the value as "no ads.txt file was found
+when the AdSense crawler last crawled this site", and that crawler does not
+run against a site still sitting in "Getting ready". The status a site with a
+genuinely broken record shows is "Unauthorized" instead, where ad requests are
+being rejected and revenue is being lost. There is no ads.txt alert on the
+AdSense home page, which is the signal that matters. Re-check the column once
+the site is approved; it should flip to "Authorized" on its own, with no file
+change and no dashboard action.
+
 Two things have to be done in the AdSense dashboard, not in the repository:
 
-- **Verify the site and request review.** `mouselab.io` is added but still sits
-  at "Requires review". AdSense offers three verification methods: the AdSense
-  code snippet, an ads.txt record, or a meta tag. The snippet is now in the
-  `<head>` of every page, so that method works; `public/ads.txt` is published
-  too, so the ads.txt method works as well. Pick one, tick the box, verify,
-  then request the review.
+- **Verify the site and request review.** `mouselab.io` is added and the review
+  was requested on 2026-11-23; it still sits at "Getting ready", and Google
+  allows up to six weeks for a review. Ownership is already verified — the
+  "Verify site ownership" section shows a green check — because the AdSense
+  snippet is in the `<head>` of every page and `public/ads.txt` is published at
+  the root of the domain. Nothing further is needed there.
 - **Set up a certified CMP.** For visitors in the EEA, the UK and Switzerland,
   Google requires a certified consent manager. Google provides one free through
   AdSense (Privacy & messaging → European regulations → Funding Choices), and
