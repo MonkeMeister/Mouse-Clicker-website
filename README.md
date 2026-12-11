@@ -190,6 +190,19 @@ AdSense home page, which is the signal that matters. Re-check the column once
 the site is approved; it should flip to "Authorized" on its own, with no file
 change and no dashboard action.
 
+To check this from the outside rather than from the dashboard:
+
+```
+node scripts/check-ads-txt.mjs https://mouselab.io
+```
+
+It fetches the file the way the crawlers do — `Mediapartners-Google`,
+`Googlebot`, `AdsBot-Google` — checks the status, the content type and the
+exact bytes, follows the `www` redirect, and then asks Cloudflare whether
+Google has actually requested `/ads.txt` yet. It exits 0 while the file is
+correct and reachable, 1 otherwise. The AdSense crawler has not asked for the
+file yet, which is why the dashboard still says "Not found".
+
 Two things have to be done in the AdSense dashboard, not in the repository:
 
 - **Verify the site and request review.** `mouselab.io` is added and the review
