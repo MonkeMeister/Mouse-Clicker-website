@@ -44,19 +44,43 @@ export const TOOL_SLUGS = [
 export type ToolSlug = (typeof TOOL_SLUGS)[number];
 
 /**
- * Slugs of every blog post, independent of language.
+ * Which languages each blog post is published in.
  *
  * The slugs are the same in every locale so that a post keeps one address per
- * language and the hreflang cluster lines up. They live here, next to the tool
- * slugs, so the proxy can reject unknown post slugs without pulling the whole
- * content registry into its bundle.
+ * language and the hreflang cluster lines up. The languages it is *written*
+ * in are not the same: a post is published in English first and translated
+ * afterwards, so the registry is keyed by slug and lists the locales that
+ * actually carry it.
+ *
+ * The proxy uses this to tell "not translated yet" (a real 404) from "not a
+ * post at all", and the sitemap uses it to publish only the pages that exist.
+ * It lives here, next to the tool slugs, so the proxy can check a slug without
+ * pulling the whole content registry into its bundle.
  */
-export const POST_SLUGS = [
-  "how-a-browser-sees-your-mouse",
-  "double-click-chatter-explained",
-] as const;
+export const POST_LOCALES = {
+  "how-a-browser-sees-your-mouse": ["de", "en", "es", "hi", "ja", "pl", "pt-br", "tr"],
+  "double-click-chatter-explained": ["de", "en", "es", "hi", "ja", "pl", "pt-br", "tr"],
+  "testing-every-mouse-button": ["en"],
+  "what-your-scroll-wheel-sends": ["en"],
+  "rollover-ghosting-and-key-repeat": ["en"],
+  "clicks-per-second-explained": ["en"],
+  "polling-rate-explained": ["en"],
+} as const satisfies Record<string, readonly Locale[]>;
 
-export type PostSlug = (typeof POST_SLUGS)[number];
+export type PostSlug = keyof typeof POST_LOCALES;
+
+/** Every blog post slug, in every language. */
+export const POST_SLUGS = Object.keys(POST_LOCALES) as PostSlug[];
+
+/**
+ * The languages a post is published in.
+ *
+ * Empty for a slug that is not a post at all, so a caller can treat "no such
+ * post" and "not translated yet" with one check.
+ */
+export function postLocales(slug: string): readonly Locale[] {
+  return (POST_LOCALES as Record<string, readonly Locale[]>)[slug] ?? [];
+}
 
 /* ------------------------------------------------------------------ */
 /* Shared chrome                                                       */
@@ -195,6 +219,14 @@ export type BlogPost = {
   readTime: string;
   /** Publication date, written the way the language of the page writes dates. */
   dateLabel: string;
+  /**
+   * The publication date as an ISO 8601 date, for the structured data.
+   *
+   * Optional, because the two original articles predate it and were published
+   * on the same day. A post written later carries its own date, so the
+   * structured data never claims a date the page does not show.
+   */
+  publishedAt?: string;
   /** Opening paragraph, shown under the title before the first section. */
   lead: string;
   sections: BlogPostSection[];

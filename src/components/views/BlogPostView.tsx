@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { BlogPost, LocaleContent } from "@/content/types";
 import { LOCALE_BY_CODE, localePath, type Locale } from "@/lib/i18n";
-import { POST_PUBLISHED_AT } from "@/lib/blog";
+import { postPublishedAt } from "@/lib/blog";
 import { SITE } from "@/lib/site";
 import { AdSlot } from "@/components/AdSlot";
 import { Container } from "@/components/Container";
@@ -24,8 +24,8 @@ function buildSchema(
         headline: post.title,
         description: post.metaDescription,
         inLanguage: language,
-        datePublished: POST_PUBLISHED_AT,
-        dateModified: POST_PUBLISHED_AT,
+        datePublished: postPublishedAt(post),
+        dateModified: postPublishedAt(post),
         url,
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
         author: { "@type": "Organization", name: SITE.name, url: SITE.url },

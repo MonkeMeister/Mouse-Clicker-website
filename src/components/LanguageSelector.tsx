@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { UiStrings } from "@/content/types";
+import { postLocales } from "@/content/types";
 import {
   LOCALES,
   stripLocalePrefix,
@@ -16,6 +17,10 @@ import {
  *
  * Every option points at the same page in the target language, so switching
  * keeps the reader on the tool or article they were reading.
+ *
+ * A blog post is written in English first and translated afterwards, so the
+ * switcher only offers the languages that actually publish the page. A link to
+ * a translation that does not exist would be a link to a 404.
  */
 export function LanguageSelector({
   locale,
@@ -30,6 +35,15 @@ export function LanguageSelector({
   const ref = useRef<HTMLDivElement>(null);
   const pathname = usePathname() ?? "/";
   const currentPath = stripLocalePrefix(pathname);
+
+  const available = useMemo(() => {
+    const match = /^\/blog\/([^/]+)\/?$/.exec(currentPath);
+    if (match) {
+      const locales = postLocales(match[1]);
+      if (locales.length > 0) return new Set<string>(locales);
+    }
+    return new Set<string>(LOCALES.map((item) => item.code));
+  }, [currentPath]);
 
   useEffect(() => {
     function onPointerDown(event: MouseEvent) {
@@ -107,7 +121,7 @@ export function LanguageSelector({
           {ui.common.chooseLanguage}
         </p>
         <ul>
-          {LOCALES.map((item) => {
+          {LOCALES.filter((item) => available.has(item.code)).map((item) => {
             const active = item.code === locale;
             return (
               <li key={item.code}>

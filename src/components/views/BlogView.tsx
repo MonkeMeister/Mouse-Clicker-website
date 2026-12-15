@@ -1,12 +1,17 @@
 import Link from "next/link";
-import type { BlogContent, LocaleContent } from "@/content/types";
+import type { BlogContent, BlogPost, LocaleContent } from "@/content/types";
 import { LOCALE_BY_CODE, localePath, type Locale } from "@/lib/i18n";
-import { POST_PUBLISHED_AT } from "@/lib/blog";
+import { getPosts, postPublishedAt } from "@/lib/blog";
 import { SITE } from "@/lib/site";
 import { Container } from "@/components/Container";
 import { JsonLd } from "@/components/JsonLd";
 
-function buildSchema(blog: BlogContent, locale: Locale, url: string) {
+function buildSchema(
+  blog: BlogContent,
+  posts: BlogPost[],
+  locale: Locale,
+  url: string,
+) {
   const language = LOCALE_BY_CODE[locale].hreflang;
 
   return {
@@ -20,7 +25,7 @@ function buildSchema(blog: BlogContent, locale: Locale, url: string) {
         url,
         inLanguage: language,
         isPartOf: { "@id": `${SITE.url}/#website` },
-        blogPost: blog.posts.map((post) => {
+        blogPost: posts.map((post) => {
           const postUrl = `${SITE.url}${localePath(locale, `/blog/${post.slug}`)}`;
           return {
             "@type": "BlogPosting",
@@ -28,7 +33,7 @@ function buildSchema(blog: BlogContent, locale: Locale, url: string) {
             headline: post.title,
             description: post.metaDescription,
             url: postUrl,
-            datePublished: POST_PUBLISHED_AT,
+            datePublished: postPublishedAt(post),
             inLanguage: language,
           };
         }),
@@ -46,10 +51,12 @@ export function BlogView({
 }) {
   const { blog, ui } = content;
   const url = `${SITE.url}${localePath(locale, "/blog")}`;
+  /* Newest first, so the freshest article is the first thing a reader sees. */
+  const posts = getPosts(locale);
 
   return (
     <>
-      <JsonLd data={buildSchema(blog, locale, url)} />
+      <JsonLd data={buildSchema(blog, posts, locale, url)} />
 
       <main>
       <Container className="py-14 sm:py-16">
@@ -76,7 +83,7 @@ export function BlogView({
         </div>
 
         <ul className="mt-12 grid gap-6 md:grid-cols-2">
-          {blog.posts.map((post) => (
+          {posts.map((post) => (
             <li key={post.slug} className="flex">
               <Link
                 href={localePath(locale, `/blog/${post.slug}`)}

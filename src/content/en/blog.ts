@@ -1,4 +1,9 @@
 import type { BlogContent } from "../types";
+import { clicksPerSecondExplained } from "./posts/clicks-per-second-explained";
+import { pollingRateExplained } from "./posts/polling-rate-explained";
+import { rolloverGhostingAndKeyRepeat } from "./posts/rollover-ghosting-and-key-repeat";
+import { testingEveryMouseButton } from "./posts/testing-every-mouse-button";
+import { whatYourScrollWheelSends } from "./posts/what-your-scroll-wheel-sends";
 
 export const blog: BlogContent = {
   metaTitle: "Blog",
@@ -197,5 +202,10 @@ export const blog: BlogContent = {
       ],
       toolSlug: "mouse-test",
     },
+    testingEveryMouseButton,
+    whatYourScrollWheelSends,
+    rolloverGhostingAndKeyRepeat,
+    clicksPerSecondExplained,
+    pollingRateExplained,
   ],
 };

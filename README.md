@@ -20,8 +20,9 @@ npm test           # 40 assertions over the diagnostic rules
 ```bash
 npm run verify:locales   # every locale bundle matches the English structure
 npm run audit:characters # no stray characters from another writing system
-npm run sweep:locales    # live sweep of all 104 routes, hreflang, canonicals
+npm run sweep:locales    # live sweep of every route, hreflang, canonicals
 npm run verify:notfound  # every locale returns a real 404 in its own language
+npm run count:blog       # word count per language and per English article
 ```
 
 The three `verify`/`sweep` scripts expect a server on `http://localhost:3000`.
@@ -222,6 +223,16 @@ and sustain genuine user interest". It links to the AdSense content and user
 experience guidance, Google's thin-content spam policies, and the web search
 spam policies.
 
+**The remediation is a content campaign, English first.** The site had five
+tools and two articles per language — roughly 3,000 words a language — which is
+thin for a site whose whole premise is depth. The plan is thirteen articles in
+total: five guides, one for each tool, then eight more on the surrounding
+subjects. The English batch of five shipped on 2026-12-15, taking the English
+blog from two articles to seven and from 2,917 words to 12,675, and the site
+from 104 URLs in the sitemap to 109. The other languages are translated after
+the English is approved, which is why the article registry is per language
+rather than per slug.
+
 Re-requesting the review is a two-step action on the site detail page: tick
 **"I confirm I have fixed the issues"**, then press **"Request review"**. Only
 tick it once the content work is genuinely done — the confirmation is a real
@@ -280,13 +291,16 @@ also the root layout, so `<html lang>` and `dir` are correct per language.
 `src/proxy.ts` rewrites unprefixed paths to `/en` and 308-redirects `/en/...`
 back to the clean URL, so every page has exactly one address.
 
-**How search engines see it.** Each page emits `hreflang` alternates for all
-eight languages plus `x-default`, a per-language canonical URL, and a
-`inLanguage` value inside the JSON-LD. The sitemap lists all 104 URLs (13 pages
-× 8 languages), each with its own `xhtml:link` alternate cluster. The language
-switcher's links stay in the DOM and are hidden with the `hidden` attribute
-rather than being mounted on click, so a crawler finds a real link to every
-language of the page it is on.
+**How search engines see it.** Each page emits `hreflang` alternates for the
+languages that publish it plus `x-default`, a per-language canonical URL, and an
+`inLanguage` value inside the JSON-LD. The sitemap lists every URL that exists —
+88 shared pages (11 per language × 8) plus the articles, each one only in the
+languages that carry it — with its own `xhtml:link` alternate cluster. The
+language switcher's links stay in the DOM and are hidden with the `hidden`
+attribute rather than being mounted on click, so a crawler finds a real link to
+every language of the page it is on. On an article that has not been translated
+yet, the switcher offers only the languages that have it, because a link to a
+translation that does not exist is a link to a 404.
 
 **Where the copy lives.**
 
@@ -295,10 +309,11 @@ src/content/
 ├── en/                    English source of truth
 │   ├── ui.ts              chrome strings (nav, footer, buttons)
 │   ├── site.ts            home, tools index, about, contact, privacy
-│   ├── blog.ts            the blog index and every article in full
+│   ├── blog.ts            the blog index, and the two original articles
+│   ├── posts/             one file per article, imported by blog.ts
 │   ├── labels.ts          labels for the five interactive panels
 │   └── <tool>.ts          one file per tool: long-form copy + FAQ
-├── locales/<code>/        the same nine files, per language
+├── locales/<code>/        the same files, per language
 ├── types.ts               the content contract every bundle satisfies
 └── registry.ts            locale → bundle map
 ```
@@ -307,9 +322,28 @@ Each locale bundle exports the identical `LocaleContent` shape, so a page
 renders identically whatever the language. `src/lib/i18n.ts` holds the locale
 registry and the path helpers; `src/lib/seo.ts` builds the hreflang maps.
 
-**Adding a language.** Add an entry to `LOCALES` in `src/lib/i18n.ts`, copy
-`src/content/en/` to `src/content/locales/<code>/`, translate the nine files,
-and register the bundle in `src/content/registry.ts`. Then run
+**An article is written in English first and translated afterwards.** That is
+why `POST_LOCALES` in `src/content/types.ts` maps each article slug to the
+languages that publish it, rather than every slug existing in every language.
+The registry is the second source of truth next to the locale bundles, and
+`npm run verify:locales` checks the two against each other: a language that
+claims an article it does not carry, or carries one the registry does not list,
+fails the run.
+
+Three things follow from that registry:
+
+- The proxy checks the slug *and* the language, so `/de/blog/<english-only-slug>`
+  is a real 404 rather than a page with no article on it.
+- The sitemap and the hreflang cluster list only the languages that publish the
+  article, because a cluster that names a translation that does not exist would
+  send Google to a 404.
+- `generateStaticParams` on the article route only prerenders the combinations
+  that exist, so no prerendered 404 shells are produced for untranslated pairs.
+
+Adding a language. Add an entry to `LOCALES` in `src/lib/i18n.ts`, copy
+`src/content/en/` to `src/content/locales/<code>/`, translate the files,
+register the bundle in `src/content/registry.ts`, and add the new code to
+`POST_LOCALES` for every article it publishes. Then run
 `npm run verify:locales` and `npm run sweep:locales`.
 
 **The 404 page is localised too.** A not-found file receives no route params,
@@ -341,6 +375,7 @@ src/
 │   └── tools/             one client component per diagnostic
 ├── content/               long-form copy + FAQ, per language
 │   ├── notFoundCopy.ts    the 404 strings for every language, client-safe
+│   ├── en/posts/          one file per article, imported by en/blog.ts
 ├── lib/
 │   ├── analysis.ts        pure diagnostic rules (unit tested)
 │   ├── i18n.ts            locale registry and path helpers
@@ -349,7 +384,9 @@ src/
 │   ├── blog.ts            blog registry, post slugs and the publish date
 │   └── site.ts            site name, URL, build year, AdSense config
 ├── proxy.ts               locale rewrite / redirect, and the 404 routing
-└── scripts/verify-logic.ts   the test suite
+└── scripts/
+    ├── verify-logic.ts    the test suite
+    └── lib/content-ast.mjs  reads the content bundles without importing them
 
 wrangler.jsonc            the Cloudflare Worker
 open-next.config.ts       the OpenNext adapter settings
@@ -388,18 +425,24 @@ missing ID never leaves a broken frame.
 
 **Real content, not filler.** Each tool page carries roughly 2,000–2,600 words
 plus an eight-question FAQ, written to be genuinely useful rather than
-keyword-stuffed. The two blog articles are written the same way: full articles
-of roughly a thousand words each, with their own sections and FAQ, in every one
-of the eight languages.
+keyword-stuffed. The articles are written the same way: 1,500–1,900 words each,
+in seven sections with their own FAQ, in the same voice — British spelling, no
+marketing voice, real browser APIs named, and an explicit line about what a page
+can and cannot observe. The English blog now carries seven articles and about
+12,600 words; the other seven languages carry the two original ones until their
+translations land.
 
 **The blog is a real page set, not a placeholder list.** Each article is a
 prerendered page at `/blog/<slug>` with its own title, description, canonical
 URL, hreflang cluster, `Article` and `FAQPage` schema, breadcrumbs and a link
-to the tool it explains. `src/content/<locale>/blog.ts` holds the index copy
-and the full body of both articles; `src/lib/blog.ts` owns the slug list and
-the publication date. Adding an article means adding its slug to `POST_SLUGS`
-in `src/content/types.ts`, writing the body in every locale, and the route,
-the sitemap and the proxy pick it up from there.
+to the tool it explains. `src/content/en/blog.ts` holds the index copy and the
+two original articles inline; the newer ones live one per file under
+`src/content/en/posts/` and are imported into it, which keeps a parallel
+writing session from having every writer touch the same file.
+`src/content/types.ts` owns `POST_LOCALES`, the slug-to-languages registry that
+the route, the sitemap and the proxy all read from. Adding an article means
+adding its slug there, writing the body, and translating it into the other
+languages in turn.
 
 **Every language is a first-class page set.** A locale is never a machine
 translation of the English page. Each one is rewritten for native readers,
@@ -433,8 +476,11 @@ the same ones the UI components call.
 `npm run verify:locales` compiles every locale bundle and compares its shape
 against the English one, so a missing field or a stray key fails loudly instead
 of rendering an empty block. It also fails a locale that has copied a
-paragraph of the English article verbatim. Pass a locale name to check just
-one bundle: `node scripts/verify-locales.mjs ja`.
+paragraph of the English article verbatim. Articles are compared per slug over
+the ones both languages publish, and the `POST_LOCALES` registry is checked
+against the bundles, so an article that is missing from a language that claims
+it fails the run. Pass a locale name to check just one bundle:
+`node scripts/verify-locales.mjs ja`.
 
 `npm run audit:characters` guards the non-Latin bundles against a subtler
 fault. The structural verifier cannot tell that a Japanese article has picked
@@ -444,11 +490,13 @@ non-ASCII codepoint in a locale's `blog.ts` against the codepoints already
 present in that locale's other content files, and reports anything that
 belongs to another writing system.
 
-`npm run sweep:locales` requests all 104 routes against a running server and
+`npm run sweep:locales` requests every route against a running server and
 checks each one for the right `<html lang>`, a localised title and heading,
-copy that is not still English, the full eight-language hreflang cluster, a
-matching canonical URL, a language switcher that links to every language of the
-same page, the `/en/...` → 308 redirect, and a 404 for unknown paths.
+copy that is not still English, the hreflang cluster of the languages that
+publish it, a matching canonical URL, a language switcher that links to every
+language of the same page that exists, the `/en/...` → 308 redirect, and a 404
+for unknown paths — including an article in a language it has not been
+translated into yet.
 
 `npm run verify:notfound` checks that each locale's 404 returns a real 404
 status, carries that language's copy, and stays `noindex`.

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { POST_SLUGS, TOOL_SLUGS } from "@/content/types";
+import { POST_LOCALES, TOOL_SLUGS } from "@/content/types";
 import { DEFAULT_LOCALE, LOCALE_CODES } from "@/lib/i18n";
 
 const LOCALES = LOCALE_CODES as readonly string[];
@@ -7,8 +7,16 @@ const LOCALES = LOCALE_CODES as readonly string[];
 /** Every valid tool slug, as a set, so the proxy can check one cheaply. */
 const TOOL_SLUG_SET: ReadonlySet<string> = new Set(TOOL_SLUGS);
 
-/** Every valid blog post slug, as a set. */
-const POST_SLUG_SET: ReadonlySet<string> = new Set(POST_SLUGS);
+/**
+ * Every valid blog post slug, mapped to the languages it is published in.
+ *
+ * A post can exist in English before it has been translated, so the proxy has
+ * to check the language as well as the slug: a path that names a post which
+ * exists only in English is a real 404 in every other language.
+ */
+const POST_LOCALE_SETS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
+  Object.entries(POST_LOCALES).map(([slug, locales]) => [slug, new Set<string>([...locales])]),
+);
 
 /**
  * Path the unknown-tool-slug request is rewritten to.
@@ -21,12 +29,16 @@ const POST_SLUG_SET: ReadonlySet<string> = new Set(POST_SLUGS);
 const NOT_FOUND_PATH = "_not-found";
 
 /**
- * True when the path addresses a tool page or a blog post that does not exist.
+ * True when the path addresses a tool page or a blog post that does not exist
+ * in the language being asked for.
  */
-function isUnknownSlug(segments: string[]): boolean {
+function isUnknownSlug(segments: string[], locale: string): boolean {
   if (segments.length !== 2) return false;
   if (segments[0] === "tools") return !TOOL_SLUG_SET.has(segments[1]);
-  if (segments[0] === "blog") return !POST_SLUG_SET.has(segments[1]);
+  if (segments[0] === "blog") {
+    const locales = POST_LOCALE_SETS.get(segments[1]);
+    return !locales || !locales.has(locale);
+  }
   return false;
 }
 
@@ -59,7 +71,7 @@ export function proxy(request: NextRequest) {
      * before anything is streamed, so the response is a real 404 with the
      * not-found UI in the visitor's language.
      */
-    if (isUnknownSlug(rest)) {
+    if (isUnknownSlug(rest, first)) {
       const url = request.nextUrl.clone();
       url.pathname = `/${first}/${NOT_FOUND_PATH}`;
       return NextResponse.rewrite(url);
@@ -76,7 +88,7 @@ export function proxy(request: NextRequest) {
   }
 
   /* An unprefixed path is English, served from the root. */
-  if (isUnknownSlug(segments)) {
+  if (isUnknownSlug(segments, DEFAULT_LOCALE)) {
     const url = request.nextUrl.clone();
     url.pathname = `/${DEFAULT_LOCALE}/${NOT_FOUND_PATH}`;
     return NextResponse.rewrite(url);

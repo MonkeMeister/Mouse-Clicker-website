@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { LOCALES, localeUrl } from "@/lib/i18n";
 import { SITE } from "@/lib/site";
-import { POST_SLUGS } from "@/lib/blog";
+import { POST_SLUGS, postLocales } from "@/lib/blog";
 import { TOOL_SLUGS } from "@/lib/tools";
+import { languageAlternates } from "@/lib/seo";
 
 const LAST_MODIFIED = new Date("2026-11-22T00:00:00.000Z");
 
@@ -18,6 +19,11 @@ const STATIC_PAGES = [
 /**
  * Every page of every language, with the hreflang alternates attached so
  * search engines can see the full translation cluster for each page.
+ *
+ * A blog post is published in English first and translated afterwards, so the
+ * posts are listed per language: only the languages that carry a post get an
+ * entry for it, and the cluster names only those languages. A cluster that
+ * pointed at a translation that does not exist would send Google to a 404.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
@@ -29,26 +35,34 @@ export default function sitemap(): MetadataRoute.Sitemap {
       path: `/tools/${slug}`,
       priority: 0.9,
     })),
-    ...POST_SLUGS.map((slug) => ({
-      path: `/blog/${slug}`,
-      priority: 0.7,
-    })),
   ];
 
-  return LOCALES.flatMap((locale) =>
+  const pages = LOCALES.flatMap((locale) =>
     paths.map((page) => ({
       url: localeUrl(SITE.url, locale.code, page.path),
       lastModified: LAST_MODIFIED,
       changeFrequency: "weekly" as const,
       priority: page.priority,
       alternates: {
-        languages: Object.fromEntries(
-          LOCALES.map((alternate) => [
-            alternate.hreflang,
-            localeUrl(SITE.url, alternate.code, page.path),
-          ]),
-        ),
+        languages: languageAlternates(page.path),
       },
     })),
   );
+
+  const posts = POST_SLUGS.flatMap((slug) => {
+    const locales = postLocales(slug);
+    const path = `/blog/${slug}`;
+
+    return locales.map((code) => ({
+      url: localeUrl(SITE.url, code, path),
+      lastModified: LAST_MODIFIED,
+      changeFrequency: "weekly" as const,
+      priority: 0.7,
+      alternates: {
+        languages: languageAlternates(path, locales),
+      },
+    }));
+  });
+
+  return [...pages, ...posts];
 }

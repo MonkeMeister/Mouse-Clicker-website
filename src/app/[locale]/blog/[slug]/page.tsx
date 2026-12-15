@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BlogPostView } from "@/components/views/BlogPostView";
 import { getContent } from "@/content/registry";
-import { POST_SLUGS } from "@/lib/blog";
+import { POST_SLUGS, postLocales } from "@/lib/blog";
 import { isLocale, localePath } from "@/lib/i18n";
 import { languageAlternates } from "@/lib/seo";
 import { SITE } from "@/lib/site";
@@ -10,9 +10,21 @@ import { SITE } from "@/lib/site";
 /**
  * Every post is known at build time, so this route blocks on `params` rather
  * than streaming a shell. Keeps the whole article prerendered as static HTML.
+ *
+ * The parent segment supplies the language, and only the posts that language
+ * publishes are prerendered. An article that has not been translated yet has
+ * no page in that language, so there is nothing to prerender for it.
  */
-export function generateStaticParams() {
-  return POST_SLUGS.map((slug) => ({ slug }));
+export function generateStaticParams({
+  params,
+}: {
+  params: { locale: string };
+}) {
+  const locale = isLocale(params?.locale) ? params.locale : null;
+
+  return POST_SLUGS.filter((slug) =>
+    locale ? postLocales(slug).includes(locale) : true,
+  ).map((slug) => ({ slug }));
 }
 
 export const instant = false;
@@ -36,7 +48,7 @@ export async function generateMetadata({
     description: post.metaDescription,
     alternates: {
       canonical: localePath(locale, path),
-      languages: languageAlternates(path),
+      languages: languageAlternates(path, postLocales(post.slug)),
     },
     openGraph: {
       type: "article",

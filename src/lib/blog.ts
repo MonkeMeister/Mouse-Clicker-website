@@ -9,7 +9,7 @@ import { localePath, type Locale } from "@/lib/i18n";
  * proxy can check a slug without pulling the whole content registry into the
  * middleware bundle.
  */
-export { POST_SLUGS } from "@/content/types";
+export { POST_SLUGS, postLocales } from "@/content/types";
 
 /**
  * Publication date of the articles, as an ISO 8601 date.
@@ -20,9 +20,30 @@ export { POST_SLUGS } from "@/content/types";
  */
 export const POST_PUBLISHED_AT = "2026-11-23";
 
-/** Every blog post for one locale, in display order. */
+/**
+ * The publication date of one post.
+ *
+ * Posts written after the first batch carry their own date, so the structured
+ * data never claims a date the page does not show.
+ */
+export function postPublishedAt(post: BlogPost): string {
+  return post.publishedAt ?? POST_PUBLISHED_AT;
+}
+
+/**
+ * Every blog post for one locale, in display order.
+ *
+ * Newest first. The sort is stable, so posts published on the same day keep
+ * the order they are written in the bundle.
+ */
 export function getPosts(locale: Locale): BlogPost[] {
-  return getContent(locale).blog.posts;
+  const posts = getContent(locale).blog.posts;
+  return [...posts].sort((a, b) => {
+    const left = postPublishedAt(a);
+    const right = postPublishedAt(b);
+    if (left === right) return 0;
+    return left < right ? 1 : -1;
+  });
 }
 
 export function getPost(locale: Locale, slug: string): BlogPost | undefined {
