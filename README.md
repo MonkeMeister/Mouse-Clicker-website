@@ -180,15 +180,12 @@ no trailing newline, no comment lines in front of it. Earlier revisions carried
 a block of `#` comments above the record; the bare record is what AdSense's own
 "Copy" button produces, so it is the shape to match.
 
-**"Ads.txt status: Not found" in the AdSense Sites table is expected while the
-site is unapproved.** Google defines the value as "no ads.txt file was found
-when the AdSense crawler last crawled this site", and that crawler does not
-run against a site still sitting in "Getting ready". The status a site with a
-genuinely broken record shows is "Unauthorized" instead, where ad requests are
-being rejected and revenue is being lost. There is no ads.txt alert on the
-AdSense home page, which is the signal that matters. Re-check the column once
-the site is approved; it should flip to "Authorized" on its own, with no file
-change and no dashboard action.
+**Ads.txt status is "Authorized".** The cell in the AdSense Sites table read
+"Not found" from 2026-11-23 until 2026-12-13, then flipped on its own. That was
+the expected path: Google only runs the ads.txt crawler against a site that has
+left "Getting ready", so the status stays "Not found" while the review is
+pending no matter what the file contains. Nothing about the file had to change
+— it has been byte-identical to the AdSense snippet since 2026-12-01.
 
 To check this from the outside rather than from the dashboard:
 
@@ -199,22 +196,50 @@ node scripts/check-ads-txt.mjs https://mouselab.io
 It fetches the file the way the crawlers do — `Mediapartners-Google`,
 `Googlebot`, `AdsBot-Google` — checks the status, the content type and the
 exact bytes, follows the `www` redirect, and then asks Cloudflare whether
-Google has actually requested `/ads.txt` yet. It exits 0 while the file is
-correct and reachable, 1 otherwise. The AdSense crawler has not asked for the
-file yet, which is why the dashboard still says "Not found".
+Google has actually requested `/ads.txt`. It exits 0 while the file is
+correct and reachable, 1 otherwise.
 
-Two things have to be done in the AdSense dashboard, not in the repository:
+## AdSense status
 
-- **Verify the site and request review.** `mouselab.io` is added and the review
-  was requested on 2026-11-23; it still sits at "Getting ready", and Google
-  allows up to six weeks for a review. Ownership is already verified — the
-  "Verify site ownership" section shows a green check — because the AdSense
-  snippet is in the `<head>` of every page and `public/ads.txt` is published at
-  the root of the domain. Nothing further is needed there.
-- **Set up a certified CMP.** For visitors in the EEA, the UK and Switzerland,
-  Google requires a certified consent manager. Google provides one free through
-  AdSense (Privacy & messaging → European regulations → Funding Choices), and
-  it handles the consent banner in every language the site ships.
+As of 2026-12-15:
+
+| | |
+|---|---|
+| Approval status | **Needs attention** |
+| Status details | **Low value content** |
+| Ads.txt status | Authorized |
+| Site ownership | Verified |
+| Payments | Profile complete |
+| Ads settings | Confirmed |
+
+**"Low value content" is the blocker, and it is a content problem.** Google's
+own wording on the site detail page: a site must "provide substantial unique
+value, establish a consistent presence on the web, and show a level of user
+interest that supports a commercial advertising partnership", and before
+re-submitting it must "provide authentic, high-quality information, tools, or
+services", "exhibit ongoing curation and structural maintenance" and "generate
+and sustain genuine user interest". It links to the AdSense content and user
+experience guidance, Google's thin-content spam policies, and the web search
+spam policies.
+
+Re-requesting the review is a two-step action on the site detail page: tick
+**"I confirm I have fixed the issues"**, then press **"Request review"**. Only
+tick it once the content work is genuinely done — the confirmation is a real
+assertion to Google, and it is the step that re-enters the site for review.
+
+Two dashboard items are already done and should not be redone:
+
+- **Site ownership** shows a green check. The AdSense snippet is in the
+  `<head>` of every page and `public/ads.txt` is published at the root of the
+  domain, so both verification methods work.
+- **The certified CMP** is published. For visitors in the EEA, the UK and
+  Switzerland, Google requires a certified consent manager; it comes free
+  through AdSense (Privacy & messaging → European regulations → Funding
+  Choices) and serves the consent banner in every language the site ships.
+
+One account-level item is still outstanding: the AdSense dashboard shows an
+"Activate your account" notification. Activating the account is a separate
+action from the site review and has to be done in the dashboard.
 
 **What the copy promises.** The site claims that measurement data never leaves
 the browser, which stays true: AdSense never sees your clicks. The footer, the
