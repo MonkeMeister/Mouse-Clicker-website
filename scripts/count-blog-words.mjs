@@ -14,10 +14,11 @@
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readBlogPosts } from "./lib/content-ast.mjs";
+import { readBlogPosts, readPostLocales } from "./lib/content-ast.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const contentDir = path.join(here, "..", "src", "content");
+const typesFile = path.join(contentDir, "types.ts");
 const LOCALES = ["en", "de", "es", "hi", "ja", "pl", "pt-br", "tr"];
 
 /** Languages written without spaces between words. */
@@ -98,17 +99,40 @@ for (const locale of LOCALES) {
 
 console.log(`\n  ${String(grand).padStart(8)} words across all eight languages\n`);
 
-/* ---- The English posts, one by one ------------------------------------ */
-const english = readBlogPosts(bundleFile("en"));
-
-console.log(`  English posts`);
+/* ---- Every locale's articles, one by one ------------------------------- */
+console.log(`  Articles per language`);
 console.log(`  ----------------------------------------------------`);
-for (const post of english) {
-  const parts = splitPost(post);
-  const body = count(parts.body, "en");
-  const faq = count(parts.faq, "en");
+for (const locale of LOCALES) {
+  const posts = readBlogPosts(bundleFile(locale));
+  for (const post of posts) {
+    const parts = splitPost(post);
+    const body = count(parts.body, locale);
+    const faq = count(parts.faq, locale);
+    console.log(
+      `  ${locale.padEnd(8)} ${post.slug.padEnd(36)} ${String(body).padStart(6)} body ${String(faq).padStart(5)} faq`,
+    );
+  }
+}
+console.log();
+
+/* ---- Which articles each language is still missing --------------------- */
+const registry = readPostLocales(typesFile);
+const slugs = Object.keys(registry);
+
+/* What each locale's bundle actually carries. */
+const carried = new Map();
+for (const locale of LOCALES) {
+  const posts = readBlogPosts(bundleFile(locale));
+  carried.set(locale, new Set(posts.map((post) => post.slug)));
+}
+
+console.log(`  Coverage against the registry`);
+console.log(`  ----------------------------------------------------`);
+console.log(`  ${"article".padEnd(36)} languages still missing it`);
+for (const slug of slugs) {
+  const missing = LOCALES.filter((locale) => !carried.get(locale).has(slug));
   console.log(
-    `  ${post.slug.padEnd(36)} ${String(body).padStart(6)} body ${String(faq).padStart(5)} faq`,
+    `  ${slug.padEnd(36)} ${missing.length === 0 ? "—" : missing.join(", ")}`,
   );
 }
 console.log();

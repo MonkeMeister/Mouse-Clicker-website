@@ -1,9 +1,17 @@
 import type { BlogContent } from "../types";
 import { clicksPerSecondExplained } from "./posts/clicks-per-second-explained";
+import { inputLatencyExplained } from "./posts/input-latency-explained";
+import { keyRepeatDelayAndRate } from "./posts/key-repeat-delay-and-rate";
+import { mouseDpiAndSensitivity } from "./posts/mouse-dpi-and-sensitivity";
+import { multipleMonitorsAndScaling } from "./posts/multiple-monitors-and-scaling";
+import { pointerAccelerationExplained } from "./posts/pointer-acceleration-explained";
 import { pollingRateExplained } from "./posts/polling-rate-explained";
+import { readingAMouseSpecification } from "./posts/reading-a-mouse-specification";
 import { rolloverGhostingAndKeyRepeat } from "./posts/rollover-ghosting-and-key-repeat";
 import { testingEveryMouseButton } from "./posts/testing-every-mouse-button";
 import { whatYourScrollWheelSends } from "./posts/what-your-scroll-wheel-sends";
+import { whyYourCursorStutters } from "./posts/why-your-cursor-stutters";
+import { wiredWirelessAndBluetooth } from "./posts/wired-wireless-and-bluetooth";
 
 export const blog: BlogContent = {
   metaTitle: "Blog",
@@ -207,5 +215,13 @@ export const blog: BlogContent = {
     rolloverGhostingAndKeyRepeat,
     clicksPerSecondExplained,
     pollingRateExplained,
+    mouseDpiAndSensitivity,
+    whyYourCursorStutters,
+    inputLatencyExplained,
+    pointerAccelerationExplained,
+    keyRepeatDelayAndRate,
+    multipleMonitorsAndScaling,
+    wiredWirelessAndBluetooth,
+    readingAMouseSpecification,
   ],
 };

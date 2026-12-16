@@ -65,6 +65,14 @@ export const POST_LOCALES = {
   "rollover-ghosting-and-key-repeat": ["en"],
   "clicks-per-second-explained": ["en"],
   "polling-rate-explained": ["en"],
+  "mouse-dpi-and-sensitivity": ["en"],
+  "pointer-acceleration-explained": ["en"],
+  "input-latency-explained": ["en"],
+  "why-your-cursor-stutters": ["en"],
+  "wired-wireless-and-bluetooth": ["en"],
+  "key-repeat-delay-and-rate": ["en"],
+  "multiple-monitors-and-scaling": ["en"],
+  "reading-a-mouse-specification": ["en"],
 } as const satisfies Record<string, readonly Locale[]>;
 
 export type PostSlug = keyof typeof POST_LOCALES;

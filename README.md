@@ -225,13 +225,32 @@ spam policies.
 
 **The remediation is a content campaign, English first.** The site had five
 tools and two articles per language — roughly 3,000 words a language — which is
-thin for a site whose whole premise is depth. The plan is thirteen articles in
-total: five guides, one for each tool, then eight more on the surrounding
-subjects. The English batch of five shipped on 2026-12-15, taking the English
-blog from two articles to seven and from 2,917 words to 12,675, and the site
-from 104 URLs in the sitemap to 109. The other languages are translated after
-the English is approved, which is why the article registry is per language
-rather than per slug.
+thin for a site whose whole premise is depth. The campaign is thirteen new
+articles: five guides, one for each tool, then eight more on the subjects
+around them. The other languages are translated after the English is approved,
+which is why the article registry is per language rather than per slug.
+
+| Article | Tool it explains |
+|---|---|
+| `testing-every-mouse-button` | mouse test |
+| `what-your-scroll-wheel-sends` | scroll test |
+| `rollover-ghosting-and-key-repeat` | keyboard test |
+| `clicks-per-second-explained` | clicks-per-second test |
+| `polling-rate-explained` | polling rate test |
+| `mouse-dpi-and-sensitivity` | mouse test |
+| `pointer-acceleration-explained` | mouse test |
+| `input-latency-explained` | polling rate test |
+| `why-your-cursor-stutters` | polling rate test |
+| `wired-wireless-and-bluetooth` | polling rate test |
+| `key-repeat-delay-and-rate` | keyboard test |
+| `multiple-monitors-and-scaling` | mouse test |
+| `reading-a-mouse-specification` | mouse test |
+
+Each is 1,500–1,900 words over seven sections with six FAQs, in the same voice:
+British spelling, no marketing register, real browser APIs named, and an
+explicit line about what a page can and cannot observe. The English blog went
+from two articles to fifteen, and from 2,917 words to 30,624 — ten times the
+depth it had when the verdict landed. The sitemap went from 104 URLs to 117.
 
 Re-requesting the review is a two-step action on the site detail page: tick
 **"I confirm I have fixed the issues"**, then press **"Request review"**. Only
@@ -428,9 +447,9 @@ plus an eight-question FAQ, written to be genuinely useful rather than
 keyword-stuffed. The articles are written the same way: 1,500–1,900 words each,
 in seven sections with their own FAQ, in the same voice — British spelling, no
 marketing voice, real browser APIs named, and an explicit line about what a page
-can and cannot observe. The English blog now carries seven articles and about
-12,600 words; the other seven languages carry the two original ones until their
-translations land.
+can and cannot observe. The English blog now carries fifteen articles; the
+other seven languages carry the two original ones until their translations
+land.
 
 **The blog is a real page set, not a placeholder list.** Each article is a
 prerendered page at `/blog/<slug>` with its own title, description, canonical
